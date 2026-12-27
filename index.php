@@ -1,3 +1,4 @@
+<?php session_start(); ?>
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -17,6 +18,12 @@
         <a href="#hizmetler">Hizmetlerimiz</a>
         <a href="#hakkimizda">Hakkımızda</a>
         <a href="#iletisim">İletişim</a>
+        <?php if (isset($_SESSION['uye_id'])): ?>
+            <a href="cikis.php">Çıkış Yap (<?= htmlspecialchars($_SESSION['uye_ad']) ?>)</a>
+        <?php else: ?>
+            <a href="giris.php">Giriş Yap</a>
+            <a href="kayit.php">Kayıt Ol</a>
+        <?php endif; ?>
     </nav>
 </header>
 
@@ -26,7 +33,7 @@
         <h1>Tarzınızı Yenileyin</h1>
         <p>Kadın ve erkek kuaför hizmetlerinde profesyonel dokunuş.</p>
         <a href="#hizmetler" class="button">Hizmetlerimizi Keşfedin</a>
-<a href="randevu.php" class="button">Online Randevu Al</a>
+        <a href="randevu.php" class="button">Online Randevu Al</a>
     </div>
 
     <section id="hizmetler">
