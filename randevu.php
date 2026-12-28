@@ -1,3 +1,114 @@
+<?php
+session_start();
+require_once 'baglan.php';
+
+// Giriş kontrolü
+if (!isset($_SESSION['uye_id'])) {
+    header("Location: giris.php");
+    exit;
+}
+
+// Üye bilgilerini al
+$uye_id = $_SESSION['uye_id'];
+
+$sorgu = $pdo->prepare("SELECT ad, telefon FROM uyeler WHERE id = ?");
+$sorgu->execute([$uye_id]);
+$uye = $sorgu->fetch();
+
+if (!$uye) {
+    header("Location: giris.php");
+    exit;
+}
+
+$uye_ad = $uye['ad'];
+$uye_telefon = $uye['telefon'];
+
+$calisanlar = $pdo->query(
+    "SELECT id, ad FROM calisanlar ORDER BY id ASC"
+)->fetchAll();
+
+$mesaj = "";
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+
+    $hizmet = $_POST['hizmet'] ?? '';
+    $calisan_id = $_POST['calisan'] ?? '';
+    $tarih = $_POST['tarih'] ?? '';
+    $saat = $_POST['saat'] ?? '';
+
+    $gecerli = true;
+
+    // Hizmet kontrolü
+    $gecerli_hizmetler = [
+        "Saç Kesimi",
+        "Saç Boyama",
+        "Fön ve Şekillendirme"
+    ];
+
+    if (!in_array($hizmet, $gecerli_hizmetler, true)) {
+        $mesaj = "Lütfen geçerli bir hizmet seçin.";
+        $gecerli = false;
+    }
+
+    // Çalışan kontrolü
+    $calisan_kontrol = $pdo->prepare(
+        "SELECT id FROM calisanlar WHERE id = ?"
+    );
+    $calisan_kontrol->execute([$calisan_id]);
+
+    if (!$calisan_kontrol->fetch()) {
+        $mesaj = "Lütfen geçerli bir çalışan seçin.";
+        $gecerli = false;
+    }
+
+    // Tarih ve saat kontrolü
+    $simdi = date('Y-m-d H:i');
+    $randevu_zamani = $tarih . ' ' . $saat;
+
+    if ($gecerli && $randevu_zamani <= $simdi) {
+        $mesaj = "Geçmiş bir tarih veya saate randevu alamazsınız.";
+        $gecerli = false;
+    }
+
+    if ($gecerli) {
+
+        // Saat dolu mu?
+        $kontrol = $pdo->prepare("
+            SELECT id FROM randevular
+            WHERE calisan_id = ? AND tarih = ? AND saat = ?
+        ");
+
+        $kontrol->execute([$calisan_id, $tarih, $saat]);
+
+        if ($kontrol->fetch()) {
+            $mesaj = "Bu saat dolu. Lütfen başka bir saat seçin.";
+        } else {
+
+            // Randevuyu kaydet
+            $ekle = $pdo->prepare("
+                INSERT INTO randevular
+                (uye_id, calisan_id, tarih, saat, hizmet)
+                VALUES (?, ?, ?, ?, ?)
+            ");
+
+            try {
+                $ekle->execute([
+                    $uye_id,
+                    $calisan_id,
+                    $tarih,
+                    $saat,
+                    $hizmet
+                ]);
+
+                $mesaj = "Randevunuz başarıyla oluşturuldu!";
+
+            } catch (PDOException $e) {
+                $mesaj = "Bu saat başka bir kullanıcı tarafından alınmış. Lütfen başka saat seçin.";
+            }
+        }
+    }
+}
+?>
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -20,15 +131,22 @@
 <main>
     <section class="appointment">
     <h2>Online Randevu</h2>
+    <?php if ($mesaj != ""): ?>
+    <p><?= htmlspecialchars($mesaj) ?></p>
+<?php endif; ?>
     <p>Size uygun hizmeti ve randevu zamanını seçin.</p>
 
     <form action="" method="POST">
 
-        <label>Ad Soyad</label>
-        <input type="text" name="ad" placeholder="Adınızı ve soyadınızı girin" required>
+       <label>Ad Soyad</label>
+<input type="text"
+       value="<?= htmlspecialchars($uye_ad) ?>"
+       readonly>
 
-        <label>Telefon</label>
-        <input type="tel" name="telefon" placeholder="Telefon numaranızı girin" required>
+<label>Telefon</label>
+<input type="tel"
+       value="<?= htmlspecialchars($uye_telefon ?? '') ?>"
+       readonly>
 
         <label>Hizmet Seçin</label>
         <select name="hizmet" required>
@@ -38,12 +156,18 @@
             <option value="Fön ve Şekillendirme">Fön ve Şekillendirme</option>
         </select>
 
-        <label>Çalışan Seçin</label>
-        <select name="calisan" required>
-            <option value="">Çalışan seçiniz</option>
-            <option value="Çalışan 1">Çalışan 1</option>
-            <option value="Çalışan 2">Çalışan 2</option>
-            <option value="Çalışan 3">Çalışan 3</option>
+       <label>Çalışan Seçin</label>
+
+<select name="calisan" required>
+    <option value="">Çalışan seçiniz</option>
+
+    <?php foreach ($calisanlar as $calisan): ?>
+        <option value="<?= $calisan['id'] ?>">
+            <?= htmlspecialchars($calisan['ad']) ?>
+        </option>
+    <?php endforeach; ?>
+
+</select>
         </select>
 
         <label>Randevu Tarihi</label>
