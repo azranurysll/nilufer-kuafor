@@ -13,7 +13,7 @@
 <header>
     <div class="logo">NİLÜFER KUAFÖR</div>
 
-    <nav>
+   <nav>
         <a href="#anasayfa">Ana Sayfa</a>
         <a href="#hizmetler">Hizmetlerimiz</a>
         <a href="#hakkimizda">Hakkımızda</a>
