@@ -19,6 +19,7 @@
         <a href="#hakkimizda">Hakkımızda</a>
         <a href="#iletisim">İletişim</a>
         <?php if (isset($_SESSION['uye_id'])): ?>
+    <a href="randevularim.php">Randevularım</a>
             <a href="cikis.php">Çıkış Yap (<?= htmlspecialchars($_SESSION['uye_ad']) ?>)</a>
         <?php else: ?>
             <a href="giris.php">Giriş Yap</a>
@@ -76,6 +77,7 @@
     <h2>İletişim</h2>
     <p>Randevu ve hizmetlerimiz hakkında bilgi almak için bizimle iletişime geçebilirsiniz.</p>
     <a href="randevu.php" class="button">Randevu Oluştur</a>
+    <p style="margin-top: 14px;"><a href="admin.php" style="color: #cbd5e1; font-size: 13px;">Yönetici Paneli</a></p>
     <p class="copyright">© 2026 Nilüfer Kuaför. Tüm hakları saklıdır.</p>
 </footer>
 
