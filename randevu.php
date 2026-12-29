@@ -8,6 +8,7 @@ if (!isset($_SESSION['uye_id'])) {
     exit;
 }
 
+
 // Üye bilgilerini al
 $uye_id = $_SESSION['uye_id'];
 
