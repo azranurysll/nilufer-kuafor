@@ -11,6 +11,7 @@ if (!isset($_SESSION['uye_id'])) {
 // Üye bilgilerini al
 $uye_id = $_SESSION['uye_id'];
 
+// Üye bilgilerini al
 $sorgu = $pdo->prepare("SELECT ad, telefon FROM uyeler WHERE id = ?");
 $sorgu->execute([$uye_id]);
 $uye = $sorgu->fetch();
@@ -26,7 +27,21 @@ $uye_telefon = $uye['telefon'];
 $calisanlar = $pdo->query(
     "SELECT id, ad FROM calisanlar ORDER BY id ASC"
 )->fetchAll();
+$secili_calisan = $_GET['calisan'] ?? '';
+$secili_tarih = $_GET['tarih'] ?? '';
 
+$dolu_saatler = [];
+
+if ($secili_calisan != '' && $secili_tarih != '') {
+    $dolu_sorgu = $pdo->prepare("
+        SELECT TIME_FORMAT(saat, '%H:%i')
+        FROM randevular
+        WHERE calisan_id = ? AND tarih = ?
+    ");
+
+    $dolu_sorgu->execute([$secili_calisan, $secili_tarih]);
+    $dolu_saatler = $dolu_sorgu->fetchAll(PDO::FETCH_COLUMN);
+}
 $mesaj = "";
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -109,6 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="tr">
 <head>
@@ -156,42 +172,71 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <option value="Fön ve Şekillendirme">Fön ve Şekillendirme</option>
         </select>
 
-       <label>Çalışan Seçin</label>
+      
 
-<select name="calisan" required>
+<label>Çalışan Seçin</label>
+<select name="calisan" id="calisan" required>
     <option value="">Çalışan seçiniz</option>
 
     <?php foreach ($calisanlar as $calisan): ?>
-        <option value="<?= $calisan['id'] ?>">
+        <option value="<?= $calisan['id'] ?>"
+            <?= $secili_calisan == $calisan['id'] ? 'selected' : '' ?>>
             <?= htmlspecialchars($calisan['ad']) ?>
         </option>
     <?php endforeach; ?>
-
 </select>
-        </select>
+       
 
-        <label>Randevu Tarihi</label>
-        <input type="date" name="tarih" required>
+       <label>Randevu Tarihi</label>
+<input type="date" name="tarih" id="tarih"
+       value="<?= htmlspecialchars($secili_tarih) ?>" required>
 
-        <label>Randevu Saati</label>
-        <select name="saat" required>
-            <option value="">Saat seçiniz</option>
-            <option value="09:00">09:00</option>
-            <option value="10:00">10:00</option>
-            <option value="11:00">11:00</option>
-            <option value="12:00">12:00</option>
-            <option value="13:00">13:00</option>
-            <option value="14:00">14:00</option>
-            <option value="15:00">15:00</option>
-            <option value="16:00">16:00</option>
-            <option value="17:00">17:00</option>
-        </select>
+   <label>Randevu Saati</label>
+<select name="saat" required>
+    <option value="">Saat seçiniz</option>
+
+    <?php
+    $saatler = [
+        "09:00", "10:00", "11:00",
+        "12:00", "13:00", "14:00",
+        "15:00", "16:00", "17:00"
+    ];
+
+    foreach ($saatler as $saat):
+        $dolu = in_array($saat, $dolu_saatler, true);
+    ?>
+
+        <option value="<?= $saat ?>"
+            <?= $dolu ? 'disabled' : '' ?>>
+            <?= $saat ?> <?= $dolu ? '(Dolu)' : '' ?>
+        </option>
+
+    <?php endforeach; ?>
+</select>
+
+
+
+
 
         <button type="submit" class="button">Randevu Oluştur</button>
 
     </form>
 </section>
 </main>
+<script>
+const calisan = document.getElementById('calisan');
+const tarih = document.getElementById('tarih');
 
+function saatleriGuncelle() {
+    if (calisan.value && tarih.value) {
+        window.location.href =
+            'randevu.php?calisan=' + calisan.value +
+            '&tarih=' + tarih.value;
+    }
+}
+
+calisan.addEventListener('change', saatleriGuncelle);
+tarih.addEventListener('change', saatleriGuncelle);
+</script>
 </body>
 </html>
